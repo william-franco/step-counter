@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:step_counter/src/features/permission/models/permission_model.dart';
 import 'package:step_counter/src/features/permission/view_models/permission_view_model.dart';
 
-import '../permission_mocks.mocks.dart';
+import 'package:step_counter/src/features/permission/repositories/permission_repository.dart';
+
+class MockPermissionRepository extends Mock implements PermissionRepository {}
+
+
 
 void main() {
   group('PermissionViewModel Test', () {
@@ -11,7 +15,7 @@ void main() {
     late PermissionViewModel viewModel;
 
     setUpAll(() {
-      provideDummy<PermissionModel>(PermissionModel());
+      registerFallbackValue(PermissionModel());
     });
 
     setUp(() {
@@ -42,7 +46,7 @@ void main() {
       test('should emit PermissionModel with isGranted true '
           'when repository returns true', () async {
         // arrange
-        when(mockPermissionRepository.checkAndRequestPermission())
+        when(() => mockPermissionRepository.checkAndRequestPermission())
             .thenAnswer((_) async => true);
 
         final emittedStates = <PermissionModel>[];
@@ -54,13 +58,13 @@ void main() {
         // assert
         expect(emittedStates.length, equals(1));
         expect(emittedStates.first.isGranted, isTrue);
-        verify(mockPermissionRepository.checkAndRequestPermission()).called(1);
+        verify(() => mockPermissionRepository.checkAndRequestPermission()).called(1);
       });
 
       test('should emit PermissionModel with isGranted false '
           'when repository returns false', () async {
         // arrange
-        when(mockPermissionRepository.checkAndRequestPermission())
+        when(() => mockPermissionRepository.checkAndRequestPermission())
             .thenAnswer((_) async => false);
 
         final emittedStates = <PermissionModel>[];
@@ -75,7 +79,7 @@ void main() {
 
       test('should notify listeners exactly once per call', () async {
         // arrange
-        when(mockPermissionRepository.checkAndRequestPermission())
+        when(() => mockPermissionRepository.checkAndRequestPermission())
             .thenAnswer((_) async => true);
 
         int notifyCount = 0;
@@ -90,7 +94,7 @@ void main() {
 
       test('should propagate exception thrown by repository', () async {
         // arrange
-        when(mockPermissionRepository.checkAndRequestPermission())
+        when(() => mockPermissionRepository.checkAndRequestPermission())
             .thenThrow(Exception('Error requesting permission: denied'));
 
         // act & assert
@@ -99,7 +103,7 @@ void main() {
 
       test('should not emit new state when repository throws', () async {
         // arrange
-        when(mockPermissionRepository.checkAndRequestPermission())
+        when(() => mockPermissionRepository.checkAndRequestPermission())
             .thenThrow(Exception('Error requesting permission: denied'));
 
         int notifyCount = 0;
@@ -119,7 +123,7 @@ void main() {
         'should reflect correct state after multiple sequential calls',
         () async {
           // arrange
-          when(mockPermissionRepository.checkAndRequestPermission())
+          when(() => mockPermissionRepository.checkAndRequestPermission())
               .thenAnswer((_) async => true);
 
           // act — first call grants permission
@@ -127,14 +131,14 @@ void main() {
           expect(viewModel.state.isGranted, isTrue);
 
           // second call — permission revoked
-          when(mockPermissionRepository.checkAndRequestPermission())
+          when(() => mockPermissionRepository.checkAndRequestPermission())
               .thenAnswer((_) async => false);
 
           await viewModel.initStepPermission();
 
           // assert
           expect(viewModel.state.isGranted, isFalse);
-          verify(mockPermissionRepository.checkAndRequestPermission())
+          verify(() => mockPermissionRepository.checkAndRequestPermission())
               .called(2);
         },
       );

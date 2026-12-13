@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:step_counter/src/features/step/models/step_model.dart';
 import 'package:step_counter/src/features/step/view_models/step_view_model.dart';
 
-import '../step_mocks.mocks.dart';
+import 'package:step_counter/src/features/step/repositories/step_repository.dart';
+
+class MockStepRepository extends Mock implements StepRepository {}
+
+
 
 void main() {
   group('StepViewModel Test', () {
@@ -11,7 +15,7 @@ void main() {
     late StepViewModel viewModel;
 
     setUpAll(() {
-      provideDummy<StepModel>(StepModel());
+      registerFallbackValue(StepModel());
     });
 
     setUp(() {
@@ -40,20 +44,20 @@ void main() {
       test('should call setStepUpdateListener, startListening and getSteps '
           'in the correct order', () async {
         // arrange
-        when(mockStepRepository.setStepUpdateListener(any)).thenAnswer((_) {});
-        when(mockStepRepository.startListening()).thenAnswer((_) async {
+        when(() => mockStepRepository.setStepUpdateListener(any())).thenAnswer((_) {});
+        when(() => mockStepRepository.startListening()).thenAnswer((_) async {
           return;
         });
-        when(mockStepRepository.getSteps()).thenAnswer((_) async => 0);
+        when(() => mockStepRepository.getSteps()).thenAnswer((_) async => 0);
 
         // act
         await viewModel.initialize();
 
         // assert
         verifyInOrder([
-          mockStepRepository.setStepUpdateListener(any),
-          mockStepRepository.startListening(),
-          mockStepRepository.getSteps(),
+          () => mockStepRepository.setStepUpdateListener(any()),
+          () => mockStepRepository.startListening(),
+          () => mockStepRepository.getSteps(),
         ]);
       });
 
@@ -61,12 +65,12 @@ void main() {
         'should emit StepModel with initial step count returned by getSteps',
         () async {
           // arrange
-          when(mockStepRepository.setStepUpdateListener(any))
+          when(() => mockStepRepository.setStepUpdateListener(any()))
               .thenAnswer((_) {});
-          when(mockStepRepository.startListening()).thenAnswer((_) async {
+          when(() => mockStepRepository.startListening()).thenAnswer((_) async {
             return;
           });
-          when(mockStepRepository.getSteps()).thenAnswer((_) async => 500);
+          when(() => mockStepRepository.getSteps()).thenAnswer((_) async => 500);
 
           final emittedStates = <StepModel>[];
           viewModel.addListener(() => emittedStates.add(viewModel.state));
@@ -83,11 +87,11 @@ void main() {
       test('should not emit when getSteps returns 0 '
           '(equal to default state — guard prevents emission)', () async {
         // arrange
-        when(mockStepRepository.setStepUpdateListener(any)).thenAnswer((_) {});
-        when(mockStepRepository.startListening()).thenAnswer((_) async {
+        when(() => mockStepRepository.setStepUpdateListener(any())).thenAnswer((_) {});
+        when(() => mockStepRepository.startListening()).thenAnswer((_) async {
           return;
         });
-        when(mockStepRepository.getSteps()).thenAnswer((_) async => 0);
+        when(() => mockStepRepository.getSteps()).thenAnswer((_) async => 0);
 
         int notifyCount = 0;
         viewModel.addListener(() => notifyCount++);
@@ -105,14 +109,14 @@ void main() {
         () async {
           // arrange
           Future<void> Function(int)? registeredCallback;
-          when(mockStepRepository.setStepUpdateListener(any)).thenAnswer((inv) {
+          when(() => mockStepRepository.setStepUpdateListener(any())).thenAnswer((inv) {
             registeredCallback =
                 inv.positionalArguments.first as Future<void> Function(int);
           });
-          when(mockStepRepository.startListening()).thenAnswer((_) async {
+          when(() => mockStepRepository.startListening()).thenAnswer((_) async {
             return;
           });
-          when(mockStepRepository.getSteps()).thenAnswer((_) async => 0);
+          when(() => mockStepRepository.getSteps()).thenAnswer((_) async => 0);
 
           await viewModel.initialize();
 
@@ -216,14 +220,14 @@ void main() {
         // arrange — capture the callback inline so the stub is registered
         // before initialize() runs and is not overwritten afterwards.
         Future<void> Function(int)? registeredCallback;
-        when(mockStepRepository.setStepUpdateListener(any)).thenAnswer((inv) {
+        when(() => mockStepRepository.setStepUpdateListener(any())).thenAnswer((inv) {
           registeredCallback =
               inv.positionalArguments.first as Future<void> Function(int);
         });
-        when(mockStepRepository.startListening()).thenAnswer((_) async {
+        when(() => mockStepRepository.startListening()).thenAnswer((_) async {
           return;
         });
-        when(mockStepRepository.getSteps()).thenAnswer((_) async => 0);
+        when(() => mockStepRepository.getSteps()).thenAnswer((_) async => 0);
 
         // initialize fills registeredCallback via the stub above
         await viewModel.initialize();
